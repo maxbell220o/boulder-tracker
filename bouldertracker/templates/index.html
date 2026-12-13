@@ -12,7 +12,7 @@
     <script type="module">
       const basePath = {{ base_path | tojson }};
       const userName = {{ user_name | tojson }};
-      await import(`${basePath}/static/boulder-tracker.js?v=0.2.0`);
+      await import(`${basePath}/static/boulder-tracker.js?v=0.2.1`);
 
       const tracker = document.querySelector("boulder-tracker-panel");
       tracker.hass = {

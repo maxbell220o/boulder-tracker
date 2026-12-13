@@ -2,7 +2,7 @@ name: "Boulder Tracker"
 slug: "bouldertracker"
 description: "Boulder, Hallenpläne und Sessions direkt in Home Assistant verwalten."
 url: "https://github.com/maxbell220o/boulder-tracker"
-version: "0.2.0"
+version: "0.2.1"
 arch:
   - aarch64
   - amd64

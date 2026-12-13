@@ -273,7 +273,8 @@ class BoulderTrackerPanel extends HTMLElement {
 
   renderSessions() {
     const sessions = [...this.data.sessions].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-    return `<div class="row"><div><div class="eyebrow">Deine Klettertage</div><h1>Sessions</h1><p class="muted">Boulder, Versuche und Ergebnisse pro Session.</p></div><button class="btn primary" data-action="new-session" ${this.activeSession() ? "disabled" : ""}>＋ Neue Session</button></div>${sessions.length ? `<section class="grid" style="margin-top:22px">${sessions.map((session) => this.sessionCard(session)).join("")}</section>` : `<div class="empty"><h2>Noch keine Sessions</h2><p>Starte deine erste Boulder-Session.</p><button class="btn dark" data-action="new-session">Session starten</button></div>`}${this.sessionId ? this.renderSessionDetail() : ""}`;
+    const active = this.activeSession();
+    return `<div class="row"><div><div class="eyebrow">Deine Klettertage</div><h1>Sessions</h1><p class="muted">Boulder, Versuche und Ergebnisse pro Session.</p></div><button class="btn primary" data-action="new-session">${active ? "Aktive Session öffnen →" : "＋ Neue Session"}</button></div>${sessions.length ? `<section class="grid" style="margin-top:22px">${sessions.map((session) => this.sessionCard(session)).join("")}</section>` : `<div class="empty"><h2>Noch keine Sessions</h2><p>Starte deine erste Boulder-Session.</p><button class="btn dark" data-action="new-session">Session starten</button></div>`}${this.sessionId ? this.renderSessionDetail() : ""}`;
   }
 
   renderSessionDetail() {
@@ -336,7 +337,7 @@ class BoulderTrackerPanel extends HTMLElement {
     let body;
     if (this.modal.type === "session") {
       title = "Neue Session";
-      body = `<form data-form="session"><div class="field"><label for="session-title">Name (optional)</label><input id="session-title" name="title" placeholder="z. B. Feierabend-Bouldern"></div><p class="muted small">Du kannst nach dem Start Boulder und ihren Boulderwelt-Score hinzufügen.</p><div class="row"><button class="btn" type="button" data-action="close-modal">Abbrechen</button><button class="btn primary" type="submit">Session starten →</button></div></form>`;
+      body = `<form data-form="session"><div class="field"><label for="session-title">Name (optional)</label><input id="session-title" name="title" placeholder="z. B. Feierabend-Bouldern"></div><p class="muted small">Du kannst nach dem Start Boulder und ihren Boulderwelt-Score hinzufügen.</p><div class="row"><button class="btn" type="button" data-action="close-modal">Abbrechen</button><button class="btn primary" type="button" data-action="save-session">Session starten →</button></div></form>`;
     } else if (this.modal.type === "boulder") {
       title = "Boulder für Session anlegen";
       body = `<form data-form="boulder"><div class="field"><label for="boulder-name">Bouldername</label><input id="boulder-name" name="name" required placeholder="z. B. Grüne Platte"></div><div class="field"><label for="boulder-score">Boulderwelt-Score</label><input id="boulder-score" name="score" type="number" min="0" step="any" required placeholder="z. B. 5"></div><div class="row"><button class="btn" type="button" data-action="close-modal">Abbrechen</button><button class="btn primary" type="submit">Boulder speichern</button></div></form>`;
@@ -361,6 +362,11 @@ class BoulderTrackerPanel extends HTMLElement {
       this.loading = true; this.loadError = null; this._loaded = false; this.loadData();
     } else if (action === "new-session") {
       await this.startSession();
+    } else if (action === "save-session") {
+      const form = this.shadowRoot.querySelector('form[data-form="session"]');
+      if (form?.reportValidity()) {
+        await this.createSession(Object.fromEntries(new FormData(form).entries()));
+      }
     } else if (action === "open-session") {
       this.sessionId = id; this.page = "sessions"; this.render();
     } else if (action === "new-boulder") {
