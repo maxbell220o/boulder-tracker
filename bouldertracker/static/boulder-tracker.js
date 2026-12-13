@@ -268,7 +268,7 @@ class BoulderTrackerPanel extends HTMLElement {
 
   sessionCard(session) {
     const stats = this.sessionStats(session);
-    return `<article class="card session-card"><div class="card-content"><div class="eyebrow">${session.endedAt ? "Session" : "Läuft gerade"}</div><h3>${escapeHtml(session.title || dateLabel(session.startedAt))}</h3><div class="muted small">${dateLabel(session.startedAt)} · ${stats.boulders} Boulder · ${stats.attempts} Versuche</div><div class="tags"><span class="tag">${stats.sends} geschafft</span><span class="tag">${timeLabel(stats.totalSeconds)} Kletterzeit</span></div><button class="btn" data-action="open-session" data-id="${escapeHtml(session.id)}">${session.endedAt ? "Ansehen" : "Fortsetzen"} →</button></div></article>`;
+    return `<article class="card session-card"><div class="card-content"><div class="eyebrow">${session.endedAt ? "Session" : "Läuft gerade"}</div><h3>${escapeHtml(session.title || dateLabel(session.startedAt))}</h3><div class="muted small">${dateLabel(session.startedAt)} · ${stats.boulders} Boulder · ${stats.attempts} Versuche</div><div class="tags"><span class="tag">${stats.sends} geschafft</span><span class="tag">${timeLabel(stats.totalSeconds)} Kletterzeit</span></div><div class="row"><button class="btn" data-action="open-session" data-id="${escapeHtml(session.id)}">${session.endedAt ? "Ansehen" : "Fortsetzen"} →</button><button class="btn danger" data-action="delete-session" data-id="${escapeHtml(session.id)}">Löschen</button></div></div></article>`;
   }
 
   renderSessions() {
@@ -287,7 +287,7 @@ class BoulderTrackerPanel extends HTMLElement {
       const attempts = (session.attempts || []).filter((item) => item.boulderId === boulder.id);
       return { label: boulder.name, value: attempts.length, detail: `${attempts.filter((item) => item.succeeded).length} geschafft` };
     });
-    return `<div class="section-head"><div><div class="eyebrow">${session.endedAt ? "Abgeschlossen" : "Aktive Session"}</div><h2>${escapeHtml(session.title || dateLabel(session.startedAt))}</h2></div><div class="hero-actions">${!session.endedAt ? `<button class="btn" data-action="new-boulder">＋ Boulder anlegen</button>${!live ? `<button class="btn danger" data-action="end-session" data-id="${escapeHtml(session.id)}">Session beenden</button>` : ""}` : ""}</div></div>
+    return `<div class="section-head"><div><div class="eyebrow">${session.endedAt ? "Abgeschlossen" : "Aktive Session"}</div><h2>${escapeHtml(session.title || dateLabel(session.startedAt))}</h2></div><div class="hero-actions">${!session.endedAt ? `<button class="btn" data-action="new-boulder">＋ Boulder anlegen</button>${!live ? `<button class="btn danger" data-action="end-session" data-id="${escapeHtml(session.id)}">Session beenden</button>` : ""}` : ""}<button class="btn danger" data-action="delete-session" data-id="${escapeHtml(session.id)}">Session löschen</button></div></div>
       <section class="stat-grid">${this.statCard("Boulder", stats.boulders, "in dieser Session")}${this.statCard("Versuche", stats.attempts, "insgesamt")}${this.statCard("Geschafft", stats.sends, `${stats.successRate}% Erfolgsquote`) }${this.statCard("Kletterzeit", timeLabel(stats.totalSeconds), `${timeLabel(stats.averageSeconds)} im Schnitt`)}</section>
       <div class="session-layout"><div><div class="section-head"><h3>Boulder dieser Session</h3></div>${boulders.length ? `<section class="grid two">${boulders.map((boulder) => this.boulderCard(boulder, session)).join("")}</section>` : `<div class="empty"><p>Lege den ersten Boulder für diese Session an.</p>${!session.endedAt ? `<button class="btn dark" data-action="new-boulder">＋ Boulder anlegen</button>` : ""}</div>`}
       <div class="section-head"><h3>Versuche · ${stats.attempts}</h3></div><div class="attempt-list">${stats.attempts ? session.attempts.map((attempt) => this.attemptRow(attempt, session)).join("") : `<div class="muted small">Deine Versuche erscheinen hier.</div>`}</div>
@@ -299,13 +299,13 @@ class BoulderTrackerPanel extends HTMLElement {
     const attempts = (session.attempts || []).filter((item) => item.boulderId === boulder.id);
     const sends = attempts.filter((item) => item.succeeded).length;
     const action = session.endedAt ? "" : `<button class="btn dark" data-action="start-attempt" data-id="${escapeHtml(boulder.id)}">Versuch starten →</button>`;
-    return `<article class="card boulder-card"><div class="card-content"><div class="row"><h3>${escapeHtml(boulder.name)}</h3><span class="tag score">Score ${escapeHtml(boulder.score)}</span></div><div class="muted small">${attempts.length} ${attempts.length === 1 ? "Versuch" : "Versuche"} · ${sends} geschafft</div>${action}</div></article>`;
+    return `<article class="card boulder-card"><div class="card-content"><div class="row"><h3>${escapeHtml(boulder.name)}</h3><span class="tag score">Score ${escapeHtml(boulder.score)}</span></div><div class="muted small">${attempts.length} ${attempts.length === 1 ? "Versuch" : "Versuche"} · ${sends} geschafft</div><div class="row">${action}<button class="btn danger" data-action="delete-boulder" data-id="${escapeHtml(boulder.id)}" data-session-id="${escapeHtml(session.id)}">Löschen</button></div></div></article>`;
   }
 
   attemptRow(attempt, session) {
     const boulder = this.getBoulder(attempt.boulderId, session);
     const duration = attempt.elapsedSeconds ?? Math.floor((new Date(attempt.endedAt || Date.now()) - new Date(attempt.startedAt)) / 1000);
-    return `<div class="attempt"><span><strong>${escapeHtml(boulder?.name || "Boulder")}</strong><br><span class="muted">${timeLabel(duration)} · ${dateLabel(attempt.startedAt)}</span></span><span class="${attempt.succeeded ? "success" : attempt.endedAt ? "fail" : "muted"}">${attempt.succeeded ? "Geschafft ✓" : attempt.endedAt ? "Nicht geschafft" : "Läuft …"}</span></div>`;
+    return `<div class="attempt"><span><strong>${escapeHtml(boulder?.name || "Boulder")}</strong><br><span class="muted">${timeLabel(duration)} · ${dateLabel(attempt.startedAt)}</span></span><span class="${attempt.succeeded ? "success" : attempt.endedAt ? "fail" : "muted"}">${attempt.succeeded ? "Geschafft ✓" : attempt.endedAt ? "Nicht geschafft" : "Läuft …"}</span><button class="btn danger" data-action="delete-attempt" data-id="${escapeHtml(attempt.id)}" data-session-id="${escapeHtml(session.id)}">Löschen</button></div>`;
   }
 
   barChart(rows, emptyMessage) {
@@ -340,11 +340,19 @@ class BoulderTrackerPanel extends HTMLElement {
       body = `<form data-form="session"><div class="field"><label for="session-title">Name (optional)</label><input id="session-title" name="title" placeholder="z. B. Feierabend-Bouldern"></div><p class="muted small">Du kannst nach dem Start Boulder und ihren Boulderwelt-Score hinzufügen.</p><div class="row"><button class="btn" type="button" data-action="close-modal">Abbrechen</button><button class="btn primary" type="button" data-action="save-session">Session starten →</button></div></form>`;
     } else if (this.modal.type === "boulder") {
       title = "Boulder für Session anlegen";
-      body = `<form data-form="boulder"><div class="field"><label for="boulder-name">Bouldername</label><input id="boulder-name" name="name" required placeholder="z. B. Grüne Platte"></div><div class="field"><label for="boulder-score">Boulderwelt-Score</label><input id="boulder-score" name="score" type="number" min="0" step="any" required placeholder="z. B. 5"></div><div class="row"><button class="btn" type="button" data-action="close-modal">Abbrechen</button><button class="btn primary" type="submit">Boulder speichern</button></div></form>`;
-    } else {
+      body = `<form data-form="boulder"><div class="field"><label for="boulder-name">Bouldername</label><input id="boulder-name" name="name" required placeholder="z. B. Grüne Platte"></div><div class="field"><label for="boulder-score">Boulderwelt-Score</label><input id="boulder-score" name="score" type="number" min="0" step="any" required placeholder="z. B. 5"></div><div class="row"><button class="btn" type="button" data-action="close-modal">Abbrechen</button><button class="btn primary" type="button" data-action="save-boulder">Boulder speichern</button></div></form>`;
+    } else if (this.modal.type === "result") {
       title = "Versuch beendet";
       const attempt = this.modal.attempt;
       body = `<p class="muted">Wie lief der Versuch?</p><div class="grid two"><button class="btn primary" data-action="save-result" data-success="true" data-id="${escapeHtml(attempt.id)}">✓ Geschafft</button><button class="btn" data-action="save-result" data-success="false" data-id="${escapeHtml(attempt.id)}">Noch nicht – nächster Versuch</button></div>`;
+    } else {
+      title = "Eintrag löschen?";
+      const descriptions = {
+        session: "Die Session und alle zugehörigen Boulder und Versuche werden endgültig gelöscht.",
+        boulder: "Der Boulder und alle zugehörigen Versuche werden endgültig gelöscht.",
+        attempt: "Dieser Versuch wird endgültig gelöscht.",
+      };
+      body = `<p class="muted">${descriptions[this.modal.kind]}</p><div class="row"><button class="btn" data-action="close-modal">Abbrechen</button><button class="btn danger" data-action="confirm-delete">Endgültig löschen</button></div>`;
     }
     return `<div class="modal-backdrop" data-action="backdrop"><section class="modal"><div class="modal-head"><div><div class="eyebrow">Boulderlog</div><h2>${title}</h2></div><button class="icon-btn" data-action="close-modal" aria-label="Schließen">×</button></div>${body}</section></div>`;
   }
@@ -369,6 +377,11 @@ class BoulderTrackerPanel extends HTMLElement {
       if (form?.reportValidity()) {
         await this.createSession(Object.fromEntries(new FormData(form).entries()));
       }
+    } else if (action === "save-boulder") {
+      const form = this.shadowRoot.querySelector('form[data-form="boulder"]');
+      if (form?.reportValidity()) {
+        await this.createBoulder(Object.fromEntries(new FormData(form).entries()));
+      }
     } else if (action === "open-session") {
       this.sessionId = id; this.page = "sessions"; this.render();
     } else if (action === "new-boulder") {
@@ -376,6 +389,14 @@ class BoulderTrackerPanel extends HTMLElement {
       if (!session || session.endedAt) { this.toast("Öffne zuerst eine aktive Session.", true); return; }
       this.modal = { type: "boulder", sessionId: session.id };
       this.render();
+    } else if (action === "delete-session") {
+      this.modal = { type: "confirm-delete", kind: "session", id };
+      this.render();
+    } else if (action === "delete-boulder" || action === "delete-attempt") {
+      this.modal = { type: "confirm-delete", kind: action === "delete-boulder" ? "boulder" : "attempt", id, sessionId: button.dataset.sessionId };
+      this.render();
+    } else if (action === "confirm-delete") {
+      await this.deleteRecord();
     } else if (action === "start-attempt") {
       await this.startAttempt(id);
     } else if (action === "stop-attempt") {
@@ -452,6 +473,26 @@ class BoulderTrackerPanel extends HTMLElement {
     session.boulders.push({ id: makeId(), name, score });
     this.modal = null;
     await this.saveData(); this.render();
+  }
+
+  async deleteRecord() {
+    const { kind, id, sessionId } = this.modal || {};
+    if (kind === "session") {
+      this.data.sessions = this.data.sessions.filter((session) => session.id !== id);
+      if (this.sessionId === id) this.sessionId = null;
+    } else {
+      const session = this.data.sessions.find((item) => item.id === sessionId);
+      if (!session) { this.toast("Die Session wurde nicht gefunden.", true); return; }
+      if (kind === "boulder") {
+        session.boulders = (session.boulders || []).filter((boulder) => boulder.id !== id);
+        session.attempts = (session.attempts || []).filter((attempt) => attempt.boulderId !== id);
+      } else if (kind === "attempt") {
+        session.attempts = (session.attempts || []).filter((attempt) => attempt.id !== id);
+      }
+    }
+    this.modal = null;
+    await this.saveData();
+    this.render();
   }
 
   async startAttempt(boulderId) {

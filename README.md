@@ -24,6 +24,7 @@ Home Assistant kopiert werden.
 - Boulder direkt innerhalb einer Session mit Name und Boulderwelt-Score anlegen.
 - Pro Boulder mehrere Versuche mit Dauer und Ergebnis (geschafft/nicht geschafft)
   erfassen.
+- Sessions, Boulder und einzelne Versuche bei Bedarf löschen.
 - Konto- und Session-Statistiken mit Zahlen und Diagrammen auswerten.
 - Daten und Bilder werden pro angemeldetem Home-Assistant-Benutzer getrennt im
   persistenten App-Datenverzeichnis gespeichert.
