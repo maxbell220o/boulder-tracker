@@ -34,8 +34,21 @@ class TrackerAppTests(unittest.TestCase):
         user = {"X-Remote-User-Id": "user-1"}
         other_user = {"X-Remote-User-Id": "user-2"}
         data = {
-            "sessions": [{"id": "session-1"}],
-            "boulders": [{"id": "boulder-1"}],
+            "sessions": [
+                {
+                    "id": "session-1",
+                    "boulders": [{"id": "boulder-1", "name": "Platte", "score": "5"}],
+                    "attempts": [
+                        {
+                            "id": "attempt-1",
+                            "boulderId": "boulder-1",
+                            "elapsedSeconds": 42,
+                            "succeeded": True,
+                        }
+                    ],
+                }
+            ],
+            "boulders": [],
             "halls": [],
         }
 

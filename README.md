@@ -1,8 +1,8 @@
 # Boulder Tracker — Home Assistant App
 
-Ein Boulder-Tagebuch als Home-Assistant-App: Boulder mit Foto und Schwierigkeit
-erfassen, Hallen-Lagepläne mit Pins markieren, Sessions starten und Versuche
-mit Timer und Ergebnis speichern.
+Ein persönliches Boulder-Tagebuch als Home-Assistant-App: Sessions anlegen,
+Boulder mit dem Boulderwelt-Score erfassen, Versuche messen und den Fortschritt
+mit Statistiken und Diagrammen verfolgen.
 
 ## Installation
 
@@ -20,16 +20,11 @@ Home Assistant kopiert werden.
 
 ## Funktionen
 
-- Sessions starten, fortsetzen und später ansehen.
-- Boulder mit Foto, Schwierigkeit, Hallenbereich, Felsname oder Koordinaten
-  speichern.
-- Hallen mit Lageplan anlegen und Boulder durch Tippen auf dem Plan markieren.
-- Boulder auch während einer aktiven Session hinzufügen und auf Wunsch direkt
-  den ersten Versuch starten.
-- Abgebaute Boulder archivieren, auf dem Hallenplan anzeigen und bei Bedarf
-  wieder aktivieren; frühere Versuche bleiben erhalten.
-- Boulder aus der Liste oder vom Lageplan auswählen, die Kletterzeit messen und
-  den Versuch als geschafft oder nicht geschafft erfassen.
+- Sessions starten, fortsetzen und später mit ihren Kennzahlen ansehen.
+- Boulder direkt innerhalb einer Session mit Name und Boulderwelt-Score anlegen.
+- Pro Boulder mehrere Versuche mit Dauer und Ergebnis (geschafft/nicht geschafft)
+  erfassen.
+- Konto- und Session-Statistiken mit Zahlen und Diagrammen auswerten.
 - Daten und Bilder werden pro angemeldetem Home-Assistant-Benutzer getrennt im
   persistenten App-Datenverzeichnis gespeichert.
 
