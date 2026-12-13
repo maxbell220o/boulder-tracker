@@ -24,6 +24,10 @@ Home Assistant kopiert werden.
 - Boulder mit Foto, Schwierigkeit, Hallenbereich, Felsname oder Koordinaten
   speichern.
 - Hallen mit Lageplan anlegen und Boulder durch Tippen auf dem Plan markieren.
+- Boulder auch während einer aktiven Session hinzufügen und auf Wunsch direkt
+  den ersten Versuch starten.
+- Abgebaute Boulder archivieren, auf dem Hallenplan anzeigen und bei Bedarf
+  wieder aktivieren; frühere Versuche bleiben erhalten.
 - Boulder aus der Liste oder vom Lageplan auswählen, die Kletterzeit messen und
   den Versuch als geschafft oder nicht geschafft erfassen.
 - Daten und Bilder werden pro angemeldetem Home-Assistant-Benutzer getrennt im

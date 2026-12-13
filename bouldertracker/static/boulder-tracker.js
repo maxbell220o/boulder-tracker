@@ -60,6 +60,8 @@ h3 { font-size:15px; margin-bottom:7px; }
 .field input:focus,.field select:focus,.field textarea:focus,.search:focus { border-color:#529473; box-shadow:0 0 0 3px #4f9c7020; }
 .field label { display:block; margin-bottom:6px; font-size:12px; font-weight:750; }
 .field { margin-bottom:14px; }
+.field .check-row { display:flex; align-items:center; gap:9px; }
+.field .check-row input { width:auto; }
 .field textarea { min-height:82px; resize:vertical; }
 .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
 .form-grid .wide { grid-column:1/-1; }
@@ -69,6 +71,8 @@ h3 { font-size:15px; margin-bottom:7px; }
 .map { position:relative; overflow:hidden; border-radius:15px; background:#e9efea; min-height:100px; cursor:crosshair; }
 .map img { width:100%; height:auto; display:block; }
 .map-pin { position:absolute; transform:translate(-50%,-100%); background:var(--green); color:white; border:2px solid #fff; border-radius:99px 99px 99px 4px; padding:5px 9px; box-shadow:0 2px 8px #18382a55; font-size:11px; font-weight:800; white-space:nowrap; cursor:pointer; }
+.map-pin.removed { width:28px; height:28px; padding:0; border-radius:50%; background:#8b9690; text-decoration:line-through; }
+.tag.removed { background:#e9ecea; color:#65716a; }
 .map-hint { padding:20px; text-align:center; color:var(--muted); }
 .map-stage { margin-top:12px; }
 .attempt-list { display:grid; gap:9px; }
@@ -105,6 +109,8 @@ class BoulderTrackerPanel extends HTMLElement {
     this.loading = true;
     this.hallFilter = "";
     this.outdoorOnly = false;
+    this.statusFilter = "active";
+    this.showRemovedOnMap = false;
     this.searchTerm = "";
     this.draftImage = "";
     this.pinDraft = null;
@@ -226,7 +232,7 @@ class BoulderTrackerPanel extends HTMLElement {
     const halls = this.data.halls;
     const selectedHall = halls.find((hall) => hall.id === this.hallFilter) || halls[0];
     return `<div class="section-head"><div><div class="eyebrow">${session.endedAt ? "Abgeschlossen" : "Aktive Session"}</div><h2>${escapeHtml(session.title || dateLabel(session.startedAt))}</h2></div>${!session.endedAt && !live ? `<button class="btn danger" data-action="end-session" data-id="${escapeHtml(session.id)}">Session beenden</button>` : ""}</div>
-      <div class="session-layout"><div><div class="row"><h3>Boulder auswählen</h3><button class="btn" data-action="new-boulder">＋ Boulder anlegen</button></div>
+      <div class="session-layout"><div><div class="row"><h3>Boulder auswählen</h3><button class="btn" data-action="new-boulder">＋ Boulder zur Session hinzufügen</button></div>
       ${halls.length ? `<div class="catalog-tools"><select data-input="hall-filter"><option value="">Alle Hallen</option>${halls.map((hall) => `<option value="${escapeHtml(hall.id)}" ${selectedHall?.id === hall.id && this.hallFilter ? "selected" : ""}>${escapeHtml(hall.name)}</option>`).join("")}</select></div>${selectedHall ? this.mapView(selectedHall, true) : ""}` : ""}
       <section class="grid two" style="margin-top:15px">${this.filteredBoulders().map((boulder) => this.boulderCard(boulder, true)).join("")}</section>${this.filteredBoulders().length ? "" : `<div class="empty">Lege zuerst einen Boulder an oder füge eine Halle mit Lageplan hinzu.</div>`}
       <div class="section-head"><h3>Versuche · ${attempts.length}</h3></div><div class="attempt-list">${attempts.length ? attempts.map((attempt) => this.attemptRow(attempt)).join("") : `<div class="muted small">Deine Versuche erscheinen hier.</div>`}</div></div>
@@ -241,7 +247,9 @@ class BoulderTrackerPanel extends HTMLElement {
 
   filteredBoulders() {
     return this.data.boulders.filter((boulder) =>
-      (this.outdoorOnly
+      (this.page === "sessions" ? !boulder.removedAt : this.statusFilter === "all"
+        || (this.statusFilter === "removed" ? Boolean(boulder.removedAt) : !boulder.removedAt))
+      && (this.outdoorOnly
         ? boulder.locationType === "outdoor"
         : !this.hallFilter || boulder.hallId === this.hallFilter)
       && (!this.searchTerm || `${boulder.name} ${boulder.grade} ${boulder.locationName}`.toLowerCase().includes(this.searchTerm.toLowerCase()))
@@ -250,16 +258,28 @@ class BoulderTrackerPanel extends HTMLElement {
 
   boulderCard(boulder, selectable = false) {
     const hall = this.data.halls.find((item) => item.id === boulder.hallId);
-    return `<article class="card boulder-card">${imageSrc(boulder.image) ? `<img class="card-image" src="${imageSrc(boulder.image)}" alt="${escapeHtml(boulder.name)}">` : `<div class="card-image" style="display:grid;place-items:center;font-size:34px">🧗</div>`}<div class="card-content"><div class="row"><h3>${escapeHtml(boulder.name)}</h3><span class="tag grade">${escapeHtml(boulder.grade || "—")}</span></div><div class="muted small">${escapeHtml(hall?.name || boulder.locationName || "Ort nicht angegeben")}${boulder.locationType === "outdoor" ? " · Draußen" : ""}</div><div class="tags">${boulder.mapX != null ? `<span class="tag">📍 Am Lageplan</span>` : ""}</div><div class="row"><button class="btn" data-action="${selectable ? "start-attempt" : "view-boulder"}" data-id="${escapeHtml(boulder.id)}">${selectable ? "Versuch starten →" : "Details ansehen →"}</button>${!selectable ? `<button class="btn danger" data-action="delete-boulder" data-id="${escapeHtml(boulder.id)}" aria-label="Boulder löschen">×</button>` : ""}</div></div></article>`;
+    const removed = Boolean(boulder.removedAt);
+    return `<article class="card boulder-card">${imageSrc(boulder.image) ? `<img class="card-image" src="${imageSrc(boulder.image)}" alt="${escapeHtml(boulder.name)}">` : `<div class="card-image" style="display:grid;place-items:center;font-size:34px">🧗</div>`}<div class="card-content"><div class="row"><h3>${escapeHtml(boulder.name)}</h3><span class="tag grade">${escapeHtml(boulder.grade || "—")}</span></div><div class="muted small">${escapeHtml(hall?.name || boulder.locationName || "Ort nicht angegeben")}${boulder.locationType === "outdoor" ? " · Draußen" : ""}</div><div class="tags">${boulder.mapX != null ? `<span class="tag">📍 Am Lageplan</span>` : ""}${removed ? `<span class="tag removed">Abgebaut</span>` : ""}</div><div class="row"><button class="btn" data-action="${selectable ? "start-attempt" : "view-boulder"}" data-id="${escapeHtml(boulder.id)}">${selectable ? "Versuch starten →" : "Details ansehen →"}</button>${!selectable ? `<button class="btn ${removed ? "" : "danger"}" data-action="toggle-boulder-removed" data-id="${escapeHtml(boulder.id)}">${removed ? "Reaktivieren" : "Abgebaut"}</button>` : ""}</div></div></article>`;
   }
 
   renderBoulders() {
-    return `<div class="row"><div><div class="eyebrow">Deine Sammlung</div><h1>Boulder</h1><p class="muted">Deine Projekte, Hallenboulder und Lieblingszüge.</p></div><button class="btn primary" data-action="new-boulder">＋ Boulder anlegen</button></div><div class="catalog-tools"><input class="search" data-input="search" placeholder="🔎  Boulder oder Ort suchen" value="${escapeHtml(this.searchTerm)}"><select data-input="hall-filter"><option value="">Alle Orte</option>${this.data.halls.map((hall) => `<option value="${escapeHtml(hall.id)}" ${this.hallFilter === hall.id ? "selected" : ""}>${escapeHtml(hall.name)}</option>`).join("")}<option value="__outdoor__">Draußen</option></select></div>${this.data.boulders.length ? `<section class="grid">${this.filteredBoulders().map((boulder) => this.boulderCard(boulder)).join("")}</section>` : `<div class="empty"><h2>Hier ist noch Platz für deinen ersten Boulder</h2><p>Foto, Schwierigkeit und Ort hinzufügen – fertig.</p><button class="btn dark" data-action="new-boulder">Boulder anlegen</button></div>`}`;
+    return `<div class="row"><div><div class="eyebrow">Deine Sammlung</div><h1>Boulder</h1><p class="muted">Deine Projekte, Hallenboulder und Lieblingszüge.</p></div><button class="btn primary" data-action="new-boulder">＋ Boulder anlegen</button></div><div class="catalog-tools"><input class="search" data-input="search" placeholder="🔎  Boulder oder Ort suchen" value="${escapeHtml(this.searchTerm)}"><select data-input="hall-filter"><option value="">Alle Orte</option>${this.data.halls.map((hall) => `<option value="${escapeHtml(hall.id)}" ${this.hallFilter === hall.id ? "selected" : ""}>${escapeHtml(hall.name)}</option>`).join("")}<option value="__outdoor__">Draußen</option></select><select data-input="status-filter"><option value="active" ${this.statusFilter === "active" ? "selected" : ""}>Aktive Boulder</option><option value="removed" ${this.statusFilter === "removed" ? "selected" : ""}>Abgebaute Boulder</option><option value="all" ${this.statusFilter === "all" ? "selected" : ""}>Alle Boulder</option></select></div>${this.filteredBoulders().length ? `<section class="grid">${this.filteredBoulders().map((boulder) => this.boulderCard(boulder)).join("")}</section>` : `<div class="empty"><h2>${this.statusFilter === "removed" ? "Keine abgebauten Boulder" : "Hier ist noch Platz für deinen ersten Boulder"}</h2><p>${this.statusFilter === "removed" ? "Als abgebaut markierte Boulder erscheinen hier und bleiben in deiner Historie erhalten." : "Foto, Schwierigkeit und Ort hinzufügen – fertig."}</p><button class="btn dark" data-action="new-boulder">Boulder anlegen</button></div>`}`;
   }
 
   mapView(hall, selectable = false) {
-    const pins = this.data.boulders.filter((boulder) => boulder.hallId === hall.id && boulder.mapX != null);
-    return `<div class="map-stage"><div class="row" style="margin-bottom:8px"><h3>${escapeHtml(hall.name)} · Lageplan</h3><span class="muted small">${pins.length} Boulder</span></div><div class="map">${imageSrc(hall.mapImage) ? `<img src="${imageSrc(hall.mapImage)}" alt="Lageplan ${escapeHtml(hall.name)}">` : `<div class="map-hint">Noch kein Lageplan hinterlegt</div>`}${pins.map((boulder) => `<button class="map-pin" style="left:${Math.max(0, Math.min(100, boulder.mapX))}%;top:${Math.max(0, Math.min(100, boulder.mapY))}%" data-action="${selectable ? "start-attempt" : "view-boulder"}" data-id="${escapeHtml(boulder.id)}" title="${escapeHtml(boulder.name)} · ${escapeHtml(boulder.grade)}">${escapeHtml(boulder.name)}</button>`).join("")}</div></div>`;
+    const creatingBoulder = this.modal?.type === "boulder";
+    const hallBoulders = this.data.boulders.filter((boulder) => boulder.hallId === hall.id && boulder.mapX != null);
+    const activeCount = hallBoulders.filter((boulder) => !boulder.removedAt).length;
+    const pins = hallBoulders.filter((boulder) =>
+      selectable || creatingBoulder ? !boulder.removedAt : !boulder.removedAt || this.showRemovedOnMap
+    );
+    const removedToggle = !selectable && !creatingBoulder && hallBoulders.some((boulder) => boulder.removedAt)
+      ? `<button class="btn" data-action="toggle-map-removed">${this.showRemovedOnMap ? "Abgebaute ausblenden" : "Abgebaute einblenden"}</button>`
+      : "";
+    return `<div class="map-stage"><div class="row" style="margin-bottom:8px"><h3>${escapeHtml(hall.name)} · Lageplan</h3><div class="row"><span class="muted small">${activeCount} aktiv${hallBoulders.length > activeCount ? ` · ${hallBoulders.length - activeCount} abgebaut` : ""}</span>${removedToggle}</div></div><div class="map">${imageSrc(hall.mapImage) ? `<img src="${imageSrc(hall.mapImage)}" alt="Lageplan ${escapeHtml(hall.name)}">` : `<div class="map-hint">Noch kein Lageplan hinterlegt</div>`}${pins.map((boulder) => {
+      const pin = `<span class="map-pin${boulder.removedAt ? " removed" : ""}" style="left:${Math.max(0, Math.min(100, boulder.mapX))}%;top:${Math.max(0, Math.min(100, boulder.mapY))}%" title="${escapeHtml(boulder.name)} · ${escapeHtml(boulder.grade)}">${escapeHtml(boulder.name)}</span>`;
+      return creatingBoulder ? pin : `<button class="map-pin${boulder.removedAt ? " removed" : ""}" style="left:${Math.max(0, Math.min(100, boulder.mapX))}%;top:${Math.max(0, Math.min(100, boulder.mapY))}%" data-action="${selectable ? "start-attempt" : "view-boulder"}" data-id="${escapeHtml(boulder.id)}" title="${boulder.removedAt ? "Abgebaut · " : ""}${escapeHtml(boulder.name)} · ${escapeHtml(boulder.grade)}">${boulder.removedAt ? "×" : escapeHtml(boulder.name)}</button>`;
+    }).join("")}</div></div>`;
   }
 
   renderHalls() {
@@ -270,11 +290,11 @@ class BoulderTrackerPanel extends HTMLElement {
     const title = { session: "Neue Session", boulder: "Boulder anlegen", hall: "Halle hinzufügen", result: "Versuch beendet", details: "Boulder-Details" }[this.modal.type];
     let body = "";
     if (this.modal.type === "session") body = `<form data-form="session"><div class="field"><label for="session-title">Name (optional)</label><input id="session-title" name="title" placeholder="z. B. Feierabend-Bouldern"></div><p class="muted small">Die Session startet sofort. Du kannst direkt Boulder auswählen und deine Versuche tracken.</p><div class="row"><button class="btn" type="button" data-action="close-modal">Abbrechen</button><button class="btn primary" type="submit">Session starten →</button></div></form>`;
-    if (this.modal.type === "hall") body = `<form data-form="hall"><div class="field"><label for="hall-name">Hallenname</label><input id="hall-name" name="name" required placeholder="z. B. Boulderwelt München Ost"></div><div class="field"><label for="hall-location">Adresse oder Ort</label><input id="hall-location" name="location" placeholder="Stadt, Straße oder Koordinaten"></div><div class="field"><label>Lageplan</label><div class="upload">${this.draftImage ? `<img src="${this.draftImage}" alt="Vorschau">` : `<div class="card-image" style="width:76px;height:66px;border-radius:9px;display:grid;place-items:center">🗺️</div>`}<input name="map" type="file" accept="image/*"></div><div class="muted small" style="margin-top:6px">Ein Handyfoto oder Bild des Lageplans genügt.</div></div><div class="row"><button class="btn" type="button" data-action="close-modal">Abbrechen</button><button class="btn primary" type="submit">Halle speichern</button></div></form>`;
+    if (this.modal.type === "hall") body = `<form data-form="hall"><div class="field"><label for="hall-name">Hallenname</label><input id="hall-name" name="name" required placeholder="z. B. Boulderwelt München Ost"></div><div class="field"><label for="hall-location">Adresse oder Ort</label><input id="hall-location" name="location" placeholder="Stadt, Straße oder Koordinaten"></div><div class="field"><label>Lageplan</label><div class="upload">${this.draftImage ? `<img src="${this.draftImage}" alt="Vorschau">` : `<div class="card-image" style="width:76px;height:66px;border-radius:9px;display:grid;place-items:center">🗺️</div>`}<input name="map" type="file" accept="image/*"></div><div class="muted small" style="margin-top:6px">Ein Handyfoto oder Bild des Lageplans genügt.</div></div><div class="row"><button class="btn" type="button" data-action="close-modal">Abbrechen</button><button class="btn primary" type="button" data-action="save-hall">Halle speichern</button></div></form>`;
     if (this.modal.type === "boulder") {
       const currentHall = this.modal.hallId || this.hallFilter || "";
       const hall = this.data.halls.find((item) => item.id === currentHall);
-      body = `<form data-form="boulder"><div class="field"><label>Foto (optional)</label><div class="upload">${this.draftImage ? `<img src="${this.draftImage}" alt="Vorschau">` : `<div class="card-image" style="width:76px;height:66px;border-radius:9px;display:grid;place-items:center">📷</div>`}<input name="photo" type="file" accept="image/*"></div></div><div class="form-grid"><div class="field"><label for="boulder-name">Name</label><input id="boulder-name" name="name" required placeholder="z. B. Die grüne Kante"></div><div class="field"><label for="boulder-grade">Schwierigkeit</label><input id="boulder-grade" name="grade" placeholder="z. B. 6A, V4, 7"></div><div class="field"><label for="location-type">Ort</label><select name="locationType" id="location-type"><option value="hall" ${this.modal.outdoor ? "" : "selected"}>Halle</option><option value="outdoor" ${this.modal.outdoor ? "selected" : ""}>Draußen / Natur</option></select></div><div class="field"><label for="boulder-hall">Halle</label><select name="hallId" id="boulder-hall"><option value="">Halle auswählen</option>${this.data.halls.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === currentHall ? "selected" : ""}>${escapeHtml(item.name)}</option>`).join("")}</select></div><div class="field wide"><label for="boulder-location">Bereich, Felsname oder Adresse</label><input id="boulder-location" name="locationName" placeholder="z. B. Sektor Überhang oder Kochel"></div><div class="field"><label for="latitude">Breitengrad (optional)</label><input id="latitude" name="latitude" type="number" step="any" placeholder="47.3769"></div><div class="field"><label for="longitude">Längengrad (optional)</label><input id="longitude" name="longitude" type="number" step="any" placeholder="8.5417"></div></div>${hall ? `<div class="field"><label>Pin auf dem Lageplan setzen (optional)</label>${this.mapView(hall)}<div class="muted small" style="margin-top:6px">${this.pinDraft ? "Pinposition ausgewählt ✓" : "Auf den Lageplan tippen, um den Boulder zu markieren."}</div></div>` : ""}<div class="row"><button class="btn" type="button" data-action="close-modal">Abbrechen</button><button class="btn primary" type="submit">Boulder speichern</button></div></form>`;
+      body = `<form data-form="boulder"><div class="field"><label>Foto (optional)</label><div class="upload">${this.draftImage ? `<img src="${this.draftImage}" alt="Vorschau">` : `<div class="card-image" style="width:76px;height:66px;border-radius:9px;display:grid;place-items:center">📷</div>`}<input name="photo" type="file" accept="image/*"></div></div><div class="form-grid"><div class="field"><label for="boulder-name">Name</label><input id="boulder-name" name="name" required placeholder="z. B. Die grüne Kante"></div><div class="field"><label for="boulder-grade">Schwierigkeit</label><input id="boulder-grade" name="grade" placeholder="z. B. 6A, V4, 7"></div><div class="field"><label for="location-type">Ort</label><select name="locationType" id="location-type"><option value="hall" ${this.modal.outdoor ? "" : "selected"}>Halle</option><option value="outdoor" ${this.modal.outdoor ? "selected" : ""}>Draußen / Natur</option></select></div><div class="field"><label for="boulder-hall">Halle</label><select name="hallId" id="boulder-hall"><option value="">Halle auswählen</option>${this.data.halls.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === currentHall ? "selected" : ""}>${escapeHtml(item.name)}</option>`).join("")}</select></div><div class="field wide"><label for="boulder-location">Bereich, Felsname oder Adresse</label><input id="boulder-location" name="locationName" placeholder="z. B. Sektor Überhang oder Kochel"></div><div class="field"><label for="latitude">Breitengrad (optional)</label><input id="latitude" name="latitude" type="number" step="any" placeholder="47.3769"></div><div class="field"><label for="longitude">Längengrad (optional)</label><input id="longitude" name="longitude" type="number" step="any" placeholder="8.5417"></div></div>${this.modal.startInSession ? `<div class="field"><label class="check-row"><input name="startAfterSave" type="checkbox" checked><span>Nach dem Speichern direkt einen Versuch in dieser Session starten</span></label></div>` : ""}${hall ? `<div class="field"><label>Pin auf dem Lageplan setzen (optional)</label>${this.mapView(hall)}<div class="muted small" style="margin-top:6px">${this.pinDraft ? "Pinposition ausgewählt ✓" : "Auf den Lageplan tippen, um den Boulder zu markieren."}</div></div>` : ""}<div class="row"><button class="btn" type="button" data-action="close-modal">Abbrechen</button><button class="btn primary" type="submit">Boulder speichern</button></div></form>`;
     }
     if (this.modal.type === "result") {
       const attempt = this.modal.attempt;
@@ -282,7 +302,7 @@ class BoulderTrackerPanel extends HTMLElement {
     }
     if (this.modal.type === "details") {
       const boulder = this.getBoulder(this.modal.id);
-      body = boulder ? `${imageSrc(boulder.image) ? `<img class="card-image" style="border-radius:14px;margin-bottom:16px" src="${imageSrc(boulder.image)}" alt="${escapeHtml(boulder.name)}">` : ""}<div class="tags"><span class="tag grade">${escapeHtml(boulder.grade || "Schwierigkeit offen")}</span><span class="tag">${escapeHtml(boulder.locationName || this.data.halls.find((h) => h.id === boulder.hallId)?.name || "Ort offen")}</span></div>${boulder.latitude && boulder.longitude ? `<p class="muted small">📍 ${escapeHtml(boulder.latitude)}, ${escapeHtml(boulder.longitude)}</p>` : ""}<button class="btn dark" data-action="start-attempt" data-id="${escapeHtml(boulder.id)}">Versuch starten →</button>` : "";
+      body = boulder ? `${imageSrc(boulder.image) ? `<img class="card-image" style="border-radius:14px;margin-bottom:16px" src="${imageSrc(boulder.image)}" alt="${escapeHtml(boulder.name)}">` : ""}<div class="tags"><span class="tag grade">${escapeHtml(boulder.grade || "Schwierigkeit offen")}</span><span class="tag">${escapeHtml(boulder.locationName || this.data.halls.find((h) => h.id === boulder.hallId)?.name || "Ort offen")}</span>${boulder.removedAt ? `<span class="tag removed">Abgebaut am ${dateLabel(boulder.removedAt)}</span>` : ""}</div>${boulder.latitude && boulder.longitude ? `<p class="muted small">📍 ${escapeHtml(boulder.latitude)}, ${escapeHtml(boulder.longitude)}</p>` : ""}<div class="row"><button class="btn" data-action="toggle-boulder-removed" data-id="${escapeHtml(boulder.id)}">${boulder.removedAt ? "Boulder reaktivieren" : "Als abgebaut markieren"}</button>${boulder.removedAt ? "" : `<button class="btn dark" data-action="start-attempt" data-id="${escapeHtml(boulder.id)}">Versuch starten →</button>`}</div>` : "";
     }
     return `<div class="modal-backdrop" data-action="backdrop"><section class="modal"><div class="modal-head"><div><div class="eyebrow">Boulderlog</div><h2>${title}</h2></div><button class="icon-btn" data-action="close-modal" aria-label="Schließen">×</button></div>${body}</section></div>`;
   }
@@ -295,19 +315,35 @@ class BoulderTrackerPanel extends HTMLElement {
         const hallId = map.querySelector(".map-pin")?.dataset.hallId || this.modal.hallId || this.hallFilter || "";
         const rect = map.getBoundingClientRect();
         this.pinDraft = { hallId, x: (event.clientX - rect.left) / rect.width * 100, y: (event.clientY - rect.top) / rect.height * 100 };
-        this.render();
+        this.renderModalPreservingForm();
       }
       return;
     }
     event.preventDefault();
     const { action, id, page } = button.dataset;
     if (action === "backdrop" && event.target === button || action === "close-modal") { this.modal = null; this.draftImage = ""; this.render(); }
-    else if (action === "navigate") { this.page = page; this.sessionId = null; this.render(); }
+    else if (action === "navigate") { this.page = page; this.sessionId = null; this.modal = null; this.statusFilter = "active"; this.render(); }
     else if (action === "retry") { this.loading = true; this.loadError = null; this._loaded = false; this.loadData(); }
     else if (action === "new-session") this.startSession();
-    else if (action === "open-session") { this.sessionId = id; this.page = "sessions"; this.hallFilter = ""; this.render(); }
-    else if (action === "new-boulder") { this.modal = { type: "boulder", hallId: button.dataset.hall || "", outdoor: button.dataset.outdoor === "true" }; this.pinDraft = null; this.draftImage = ""; this.render(); }
+    else if (action === "open-session") { this.sessionId = id; this.page = "sessions"; this.statusFilter = "active"; this.hallFilter = ""; this.render(); }
+    else if (action === "new-boulder") {
+      const session = this.currentSession();
+      this.modal = {
+        type: "boulder",
+        hallId: button.dataset.hall || "",
+        outdoor: button.dataset.outdoor === "true",
+        startInSession: this.page === "sessions" && session && !session.endedAt && !this.activeAttempt(session),
+        sessionId: this.page === "sessions" && session && !session.endedAt ? session.id : null,
+      };
+      this.pinDraft = null; this.draftImage = ""; this.render();
+    }
     else if (action === "new-hall") { this.modal = { type: "hall" }; this.draftImage = ""; this.render(); }
+    else if (action === "save-hall") {
+      const form = this.shadowRoot.querySelector('form[data-form="hall"]');
+      if (form?.reportValidity()) {
+        this.createHall(Object.fromEntries(new FormData(form).entries()));
+      }
+    }
     else if (action === "start-attempt") { this.modal = null; await this.startAttempt(id); }
     else if (action === "stop-attempt") {
       const session = this.currentSession();
@@ -324,10 +360,8 @@ class BoulderTrackerPanel extends HTMLElement {
       const session = this.data.sessions.find((item) => item.id === id);
       if (session && !this.activeAttempt(session)) { session.endedAt = new Date().toISOString(); await this.saveData(); this.render(); }
     }
-    else if (action === "delete-boulder") {
-      this.data.boulders = this.data.boulders.filter((item) => item.id !== id);
-      await this.saveData(); this.render();
-    }
+    else if (action === "toggle-boulder-removed") await this.toggleBoulderRemoved(id);
+    else if (action === "toggle-map-removed") { this.showRemovedOnMap = !this.showRemovedOnMap; this.render(); }
     else if (action === "delete-hall") {
       this.data.halls = this.data.halls.filter((item) => item.id !== id);
       this.data.boulders.forEach((item) => { if (item.hallId === id) item.hallId = ""; });
@@ -339,10 +373,11 @@ class BoulderTrackerPanel extends HTMLElement {
   onChange(event) {
     const { input } = event.target.dataset;
     if (input === "hall-filter") { this.outdoorOnly = event.target.value === "__outdoor__"; this.hallFilter = this.outdoorOnly ? "" : event.target.value; this.render(); }
+    if (input === "status-filter") { this.statusFilter = event.target.value; this.render(); }
     if (input === "search") { this.searchTerm = event.target.value; const position = event.target.selectionStart; this.render(); const next = this.shadowRoot.querySelector('[data-input="search"]'); next?.focus(); next?.setSelectionRange(position, position); }
     if (event.target.type === "file") this.readImage(event.target.files?.[0]);
-    if (event.target.name === "hallId") { this.modal.hallId = event.target.value; this.pinDraft = null; this.renderModalPreservingForm(); }
-    if (event.target.name === "locationType") { this.modal.outdoor = event.target.value === "outdoor"; this.renderModalPreservingForm(); }
+    if (event.target.name === "hallId" && this.modal?.type === "boulder") { this.modal.hallId = event.target.value; this.pinDraft = null; this.renderModalPreservingForm(); }
+    if (event.target.name === "locationType" && this.modal?.type === "boulder") { this.modal.outdoor = event.target.value === "outdoor"; this.renderModalPreservingForm(); }
   }
 
   onInput(event) {
@@ -361,12 +396,15 @@ class BoulderTrackerPanel extends HTMLElement {
     const values = form
       ? [...form.elements]
         .filter((element) => element.name && element.type !== "file")
-        .map((element) => [element.name, element.value])
+        .map((element) => [element.name, element.type === "checkbox" ? element.checked : element.value])
       : [];
     this.render();
     for (const [name, value] of values) {
       const field = this.shadowRoot.querySelector(`[name="${name}"]`);
-      if (field) field.value = value;
+      if (field) {
+        if (field.type === "checkbox") field.checked = value;
+        else field.value = value;
+      }
     }
   }
 
@@ -417,7 +455,9 @@ class BoulderTrackerPanel extends HTMLElement {
   }
 
   async createHall(values) {
-    const hall = { id: makeId(), name: String(values.name || "").trim(), location: String(values.location || "").trim(), mapImage: this.draftImage };
+    const name = String(values.name || "").trim();
+    if (!name) { this.toast("Bitte gib der Halle einen Namen.", true); return; }
+    const hall = { id: makeId(), name, location: String(values.location || "").trim(), mapImage: this.draftImage };
     this.data.halls.push(hall);
     this.hallFilter = hall.id; this.modal = null; this.draftImage = "";
     await this.saveData(); this.render();
@@ -425,8 +465,10 @@ class BoulderTrackerPanel extends HTMLElement {
 
   async createBoulder(values) {
     const locationType = values.locationType === "outdoor" ? "outdoor" : "hall";
+    const name = String(values.name || "").trim();
+    if (!name) { this.toast("Bitte gib dem Boulder einen Namen.", true); return; }
     const boulder = {
-      id: makeId(), name: String(values.name || "").trim(), grade: String(values.grade || "").trim(),
+      id: makeId(), name, grade: String(values.grade || "").trim(),
       locationType, hallId: locationType === "hall" ? String(values.hallId || "") : "",
       locationName: String(values.locationName || "").trim(), latitude: values.latitude || "",
       longitude: values.longitude || "", image: this.draftImage,
@@ -435,11 +477,23 @@ class BoulderTrackerPanel extends HTMLElement {
       boulder.mapX = this.pinDraft.x; boulder.mapY = this.pinDraft.y;
     }
     this.data.boulders.push(boulder);
+    const startAfterSave = values.startAfterSave === "on";
+    const session = this.data.sessions.find((item) => item.id === this.modal?.sessionId);
+    if (startAfterSave && session && !session.endedAt && !this.activeAttempt(session)) {
+      session.attempts ||= [];
+      session.attempts.push({ id: makeId(), boulderId: boulder.id, startedAt: new Date().toISOString(), endedAt: null, succeeded: null });
+      this.sessionId = session.id;
+      this.page = "sessions";
+    } else if (startAfterSave) {
+      this.toast("Der Boulder wurde gespeichert, aber die Session ist nicht mehr verfügbar. Starte den Versuch aus der Session heraus.", true);
+    }
     this.modal = null; this.draftImage = ""; this.pinDraft = null;
     await this.saveData(); this.render();
   }
 
   async startAttempt(boulderId) {
+    const boulder = this.getBoulder(boulderId);
+    if (!boulder || boulder.removedAt) { this.toast("Dieser Boulder ist als abgebaut markiert.", true); return; }
     const session = this.currentSession() || this.activeSession();
     if (!session || session.endedAt) { this.toast("Starte zuerst eine Session.", true); return; }
     if (this.activeAttempt(session)) { this.toast("Beende erst deinen laufenden Versuch.", true); return; }
@@ -447,6 +501,15 @@ class BoulderTrackerPanel extends HTMLElement {
     session.attempts.push({ id: makeId(), boulderId, startedAt: new Date().toISOString(), endedAt: null, succeeded: null });
     this.sessionId = session.id; this.page = "sessions";
     await this.saveData(); this.render();
+  }
+
+  async toggleBoulderRemoved(boulderId) {
+    const boulder = this.getBoulder(boulderId);
+    if (!boulder) return;
+    if (boulder.removedAt) delete boulder.removedAt;
+    else boulder.removedAt = new Date().toISOString();
+    await this.saveData();
+    this.render();
   }
 
   updateHeader() {
