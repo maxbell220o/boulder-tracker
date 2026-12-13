@@ -350,11 +350,13 @@ class BoulderTrackerPanel extends HTMLElement {
   }
 
   async onClick(event) {
-    const button = event.target.closest("[data-action]");
+    const path = event.composedPath?.() || [];
+    const button = path.find((node) => node?.matches?.("[data-action]"))
+      || event.target?.closest?.("[data-action]");
     if (!button) return;
     event.preventDefault();
     const { action, id, page } = button.dataset;
-    if ((action === "backdrop" && event.target === button) || action === "close-modal") {
+    if ((action === "backdrop" && (path[0] === button || event.target === button)) || action === "close-modal") {
       this.modal = null; this.render();
     } else if (action === "navigate") {
       this.page = page; this.sessionId = null; this.modal = null; this.render();
@@ -404,7 +406,9 @@ class BoulderTrackerPanel extends HTMLElement {
   }
 
   onSubmit(event) {
-    const form = event.target.closest("form[data-form]");
+    const path = event.composedPath?.() || [];
+    const form = path.find((node) => node?.matches?.("form[data-form]"))
+      || event.target?.closest?.("form[data-form]");
     if (!form) return;
     event.preventDefault();
     const values = Object.fromEntries(new FormData(form).entries());
