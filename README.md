@@ -9,7 +9,7 @@ Ein persönliches Boulder-Tagebuch als Home-Assistant-Seitenleiste: Boulder mit 
 3. Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen**, suche nach **Boulder Tracker** und füge ihn hinzu.
 4. Öffne **Boulder Tracker** in der Seitenleiste.
 
-Wenn das Projekt in einem GitHub-Repository liegt, kannst du dieses in HACS unter **Benutzerdefinierte Repositories** als Integration hinzufügen.
+Dieses GitHub-Repository ist privat. Lade es bei GitHub angemeldet als ZIP herunter und kopiere den Integrationsordner wie oben beschrieben nach Home Assistant. HACS ist nur eine Alternative, wenn das Repository öffentlich erreichbar und HACS installiert ist.
 
 ## Verwendung
 
