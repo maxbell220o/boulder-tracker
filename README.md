@@ -1,20 +1,40 @@
-# Boulder Tracker for Home Assistant
+# Boulder Tracker — Home Assistant App
 
-Ein persönliches Boulder-Tagebuch als Home-Assistant-Seitenleiste: Boulder mit Foto, Schwierigkeit und Ort erfassen, Hallen-Lagepläne mit Pins versehen, Sessions starten und Versuche mit Timer und Ergebnis speichern. Die Daten werden getrennt nach Home-Assistant-Benutzer lokal auf dem Server gespeichert.
+Ein Boulder-Tagebuch als Home-Assistant-App: Boulder mit Foto und Schwierigkeit
+erfassen, Hallen-Lagepläne mit Pins markieren, Sessions starten und Versuche
+mit Timer und Ergebnis speichern.
 
 ## Installation
 
-1. Kopiere `custom_components\boulder_tracker` in den Konfigurationsordner von Home Assistant. In Home Assistant OS lautet der Zielpfad üblicherweise `/config/custom_components/boulder_tracker`.
-2. Starte Home Assistant neu.
-3. Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen**, suche nach **Boulder Tracker** und füge ihn hinzu.
-4. Öffne **Boulder Tracker** in der Seitenleiste.
+1. Das GitHub-Repository muss öffentlich erreichbar sein, damit Home Assistant
+   es als App-Repository abrufen kann.
+2. In Home Assistant **Einstellungen → Apps → App-Store** öffnen.
+3. Oben rechts **⋮ → Repositories** wählen und
+   `https://github.com/maxbell220o/boulder-tracker` hinzufügen.
+4. Im App-Store **Boulder Tracker** auswählen, installieren und starten.
+5. Die App über die Seitenleiste öffnen.
 
-Dieses GitHub-Repository ist privat. Lade es bei GitHub angemeldet als ZIP herunter und kopiere den Integrationsordner wie oben beschrieben nach Home Assistant. HACS ist nur eine Alternative, wenn das Repository öffentlich erreichbar und HACS installiert ist.
+Home Assistant baut das App-Image beim Installieren auf dem Gerät. Der erste
+Build kann einige Minuten dauern; der Projektordner muss nicht manuell nach
+Home Assistant kopiert werden.
 
-## Verwendung
+## Funktionen
 
-- **Neue Session** startet ein persönliches Klettertraining. Wähle einen Boulder aus der Sammlung oder lege direkt einen neuen an.
-- **Boulder** speichert Foto, Schwierigkeit und Hallen- oder Outdoor-Ort. Für Outdoor-Boulder sind Bereich, Adresse und Koordinaten möglich.
-- **Hallen** speichert Hallenname, Adresse und Lageplan. Beim Anlegen eines Hallenboulders kann die Position durch Tippen auf den Plan markiert werden.
-- **Versuch starten** beginnt den Timer. Mit **Stopp** wird die Zeit festgehalten und anschließend erfasst, ob der Boulder geschafft wurde.
-- Alle Daten gehören dem aktuell angemeldeten Home-Assistant-Benutzer. Fotos und Lagepläne werden im Home-Assistant-Speicher abgelegt und vor dem Speichern verkleinert.
+- Sessions starten, fortsetzen und später ansehen.
+- Boulder mit Foto, Schwierigkeit, Hallenbereich, Felsname oder Koordinaten
+  speichern.
+- Hallen mit Lageplan anlegen und Boulder durch Tippen auf dem Plan markieren.
+- Boulder aus der Liste oder vom Lageplan auswählen, die Kletterzeit messen und
+  den Versuch als geschafft oder nicht geschafft erfassen.
+- Daten und Bilder werden pro angemeldetem Home-Assistant-Benutzer getrennt im
+  persistenten App-Datenverzeichnis gespeichert.
+
+Die App ist nur über Home Assistant Ingress erreichbar und akzeptiert
+Anfragen ausschließlich vom Supervisor. Sie benötigt keinen Zugriff auf die
+Home-Assistant-REST-API und veröffentlicht keinen zusätzlichen Netzwerk-Port.
+
+## Updates
+
+Änderungen werden nach GitHub gepusht. Für eine neue App-Version die
+`version` in `bouldertracker/config.yaml` erhöhen. Danach im Home-Assistant
+App-Store über **⋮ → Nach Updates suchen** die neue Version laden.
