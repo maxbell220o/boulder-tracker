@@ -1,0 +1,16 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Boulder Tracker",
+        "description": "Füge das Boulderlog zur Home-Assistant-Seitenleiste hinzu."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": {
+        "title": "Bereits eingerichtet",
+        "description": "Es kann nur ein Boulderlog hinzugefügt werden."
+      }
+    }
+  }
+}
